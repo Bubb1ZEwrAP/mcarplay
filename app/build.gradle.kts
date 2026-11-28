@@ -162,10 +162,10 @@ android {
             signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "release" else "debug")
         }
         debug {
-            // **不要加 applicationIdSuffix**：本项目 debug 包就是日常使用的包——
-            // Shizuku 授权是按包名授予的，改包名会要求重新授权；AGENTS.md 里的
-            // `run-as com.mcarplay.app` 调试链路也会一起失效。
-            versionNameSuffix = "-debug"
+            // 测试分支：debug 包加独立后缀，便于与官方版/日常版共存安装。
+            // 注意：Shizuku 需要给新包名重新授权，run-as 也要用新包名。
+            applicationIdSuffix = ".cpc200"
+            versionNameSuffix = "-cpc200-debug"
         }
     }
 
