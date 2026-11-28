@@ -1,5 +1,6 @@
 package com.mcarplay.app.net
 
+import com.mcarplay.app.compat.Cpc200DebugPrefs
 import com.mcarplay.app.iap2.Iap2SenderSession
 import com.mcarplay.app.iap2.ReceiverProfile
 import com.mcarplay.app.iap2.WifiCredentialSource
@@ -89,16 +90,20 @@ internal class EndpointResolver(
                 }
 
                 CtrlInviteGate.Decision.MDNS_FALLBACK -> {
-                    log(
-                        "CTRL: 已发现 _airplay._tcp，广播可见/重公告后 ${CtrlInviteGate.MDNS_GRACE_MS}ms 内无新鲜邀请" +
-                            "（旧邀请 $invites 次不算，共等 ${now - startedAt}ms）——按旧机型直接连接 AirPlay",
-                    )
-                    return true
+                    if (!Cpc200DebugPrefs.requireFreshInviteRuntime) {
+                        log(
+                            "CTRL: 已发现 _airplay._tcp，广播可见/重公告后 ${CtrlInviteGate.MDNS_GRACE_MS}ms 内无新鲜邀请" +
+                                "（旧邀请 $invites 次不算，共等 ${now - startedAt}ms）——按旧机型直接连接 AirPlay",
+                        )
+                        return true
+                    }
                 }
 
                 CtrlInviteGate.Decision.MDNS_DIRECT -> {
-                    log("CTRL: ORA 03 N220346.2 已解析且等待邀请超时（${now - startedAt}ms）——直接连接 AirPlay")
-                    return true
+                    if (!Cpc200DebugPrefs.requireFreshInviteRuntime) {
+                        log("CTRL: ORA 03 N220346.2 已解析且等待邀请超时（${now - startedAt}ms）——直接连接 AirPlay")
+                        return true
+                    }
                 }
 
                 // catplay 实测：iPhone 的 Bonjour 公告常被车机丢弃——它在每次邀请前都

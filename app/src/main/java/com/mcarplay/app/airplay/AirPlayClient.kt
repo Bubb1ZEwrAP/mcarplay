@@ -6,6 +6,7 @@ import com.mcarplay.app.audio.AudioCodec
 import com.mcarplay.app.audio.AudioProfile
 import com.mcarplay.app.audio.AudioSender
 import com.mcarplay.app.audio.AudioTuning
+import com.mcarplay.app.compat.Cpc200DebugPrefs
 import com.mcarplay.app.compat.InfoRequest
 import com.mcarplay.app.compat.ReceiverCapabilities
 import com.mcarplay.app.compat.ReceiverCompatibility
@@ -1393,14 +1394,15 @@ class AirPlayClient(
             }
         }
         log("AIRPLAY: hidDevices 解析结果 uuids=$parsedHidUuids")
+        val force720 = Cpc200DebugPrefs.force720pRuntime
         val info =
             SetupInfo(
                 eventPort = portOf(root["eventPort"]),
                 timingPort = portOf(root["timingPort"]),
                 keepAlivePort = root["keepAlivePort"]?.let(::portOf)?.takeIf { it != 0 },
                 enabledFeatures = (root["enabledFeatures"] as? List<*>)?.map { it.toString() }.orEmpty(),
-                displayWidth = panelGeometry?.width ?: infoDisplayWidth ?: 1080,
-                displayHeight = panelGeometry?.height ?: infoDisplayHeight ?: 2320,
+                displayWidth = if (force720) 1280 else (panelGeometry?.width ?: infoDisplayWidth ?: 1080),
+                displayHeight = if (force720) 720 else (panelGeometry?.height ?: infoDisplayHeight ?: 2320),
                 displayFromInfo = displayFromInfo,
                 // /info displays[0] 的显示屏 UUID（真实 iPhone 会把它回填进屏幕流 SETUP；
                 // 键名以小写 "uuid" 为准，大写 "UUID" 兜底）

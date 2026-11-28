@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.SystemClock
+import com.mcarplay.app.compat.Cpc200DebugPrefs
 import com.mcarplay.app.util.Bg
 import com.mcarplay.app.util.DeviceIdentity
 import java.io.BufferedInputStream
@@ -154,6 +155,13 @@ class CarPlayCtrlAdvertiser(
         force: Boolean = false,
         network: android.net.Network? = null,
     ): Boolean {
+        if (registered &&
+            Cpc200DebugPrefs.skipAllReannounceWhenInvitedRuntime &&
+            lastInviteAtMillis > 0L
+        ) {
+            log("$TAG: 已收到 ctrl 邀请，跳过广播重注册（CPC200 调试开关）")
+            return true
+        }
         if (registered && registeredSsid == ssid && !force && !macPlaceholder) return true
         // force 冷却：绑定后的一连串「确保」调用（bindCarWifiAndRegister → 端点交接）
         // 常在同一秒内发生，逐次 unregister+register 会撞 NsdManager 的

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import com.mcarplay.app.R
@@ -11,7 +12,9 @@ import com.mcarplay.app.SessionController
 import com.mcarplay.app.audio.AudioDuckingPrefs
 import com.mcarplay.app.bt.AutoConnectPrefs
 import com.mcarplay.app.compat.CompatibilityPrefs
+import com.mcarplay.app.compat.Cpc200DebugPrefs
 import com.mcarplay.app.compat.ScreenReturnStrategy
+import com.mcarplay.app.ui.kit.SettingRow
 
 /**
  * 「显示」面板：流分辨率缩放（30%–160%，下次连接起效）+ 目标帧率（30/60，
@@ -316,6 +319,55 @@ class DisplayPanelFragment : SettingsPanelFragment() {
         }
         fps30.setOnClickListener { applyFps(30) }
         fps60.setOnClickListener { applyFps(60) }
+
+        bindCpc200Debug(view)
+    }
+
+    /** CPC200-U2H Pro 测试版专用：4 个调试开关，默认只开 0002 的行为。 */
+    private fun bindCpc200Debug(view: View) {
+        val ctx = requireContext()
+        val box = view.findViewById<LinearLayout>(R.id.cpc200DebugContainer) ?: return
+
+        fun addRow(
+            title: String,
+            summary: String,
+            checked: Boolean,
+            onChange: (Boolean) -> Unit,
+        ) {
+            val row = SettingRow(ctx)
+            row.setTitle(title).setSummary(summary).asSwitch(checked, onChange)
+            box.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+
+        addRow(
+            "调试：配对期间不重播 ctrl（0002）",
+            "默认开。关闭则恢复“每次配对重试都强制重播”",
+            Cpc200DebugPrefs.skipRetryReannounce(ctx),
+        ) { Cpc200DebugPrefs.setSkipRetryReannounce(ctx, it) }
+
+        addRow(
+            "调试：已受邀后跳过所有重播",
+            "覆盖 Wi-Fi 重入后的重注册。默认关",
+            Cpc200DebugPrefs.skipAllReannounceWhenInvited(ctx),
+        ) { Cpc200DebugPrefs.setSkipAllReannounceWhenInvited(ctx, it) }
+
+        addRow(
+            "调试：只等新邀请",
+            "禁用 mDNS 兜底直连；车机不重发邀请会一直等到超时。默认关",
+            Cpc200DebugPrefs.requireFreshInvite(ctx),
+        ) { Cpc200DebugPrefs.setRequireFreshInvite(ctx, it) }
+
+        addRow(
+            "调试：强制 1280×720",
+            "覆盖 SETUP 的 display 尺寸。默认关",
+            Cpc200DebugPrefs.force720p(ctx),
+        ) { Cpc200DebugPrefs.setForce720p(ctx, it) }
     }
 
     /** 「开/关」分段开关：与上方几组相同的样式与去重逻辑。 */

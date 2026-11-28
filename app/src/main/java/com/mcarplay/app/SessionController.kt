@@ -54,6 +54,7 @@ import com.mcarplay.app.carlife.CarLifeSession
 import com.mcarplay.app.carlife.CarLifeSessionRegistry
 import com.mcarplay.app.carlife.CarWithVideoNegotiation
 import com.mcarplay.app.compat.CompatibilityPrefs
+import com.mcarplay.app.compat.Cpc200DebugPrefs
 import com.mcarplay.app.compat.ReceiverCompatibility
 import com.mcarplay.app.compat.ReceiverDetectionRuntime
 import com.mcarplay.app.compat.ReceiverObservation
@@ -276,6 +277,7 @@ object SessionController {
         ReceiverDetectionRuntime.initialize(app)
         VehiclePresetRuntime.load(app)
         CompatibilityPrefs.loadRuntime(app)
+        Cpc200DebugPrefs.loadRuntime(app)
         ReceiverDetectionRuntime.onBudgetExpired = { epoch ->
             Bg.run("detection-budget") {
                 synchronized(this) {
@@ -4062,7 +4064,7 @@ object SessionController {
                                 // 重注册 → SETUP 完成 → 通道被关，日志 BLOCKED_AT SETUP）。
                                 // 只有尚未收到邀请（车机可能漏看首次公告）时才重播。
                                 val invited = (ctrlAdvertiser?.lastInviteAtMillis ?: 0L) > 0L
-                                if (!invited) {
+                                if (!(invited && Cpc200DebugPrefs.skipRetryReannounceRuntime)) {
                                     ctrlAdvertiser?.ensureForNetwork(
                                         endpoint.ssid,
                                         force = true,
