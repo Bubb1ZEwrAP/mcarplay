@@ -4056,15 +4056,19 @@ object SessionController {
                             detecting = ReceiverDetectionRuntime.collecting(effectiveEndpoint.observation),
                             explicitStartScreenClaim = explicitStartScreenClaimLease,
                             retryTick = { attempt ->
-                                // 配对重试期间车机仍可能没探测到 ctrl（Bonjour 漏掉首次公告）：
-                                // 周期性强制重播一次，并把 mDNS 现状写进日志——否则排查时
-                                // 只看得到「端口未开」的重试刷屏，无法判断是车机没邀请还是
-                                // 地址不对（2026-10-19 奥迪 0.1.7 日志就缺这两条信息）。
-                                ctrlAdvertiser?.ensureForNetwork(
-                                    endpoint.ssid,
-                                    force = true,
-                                    network = wifiConnector?.currentNetwork,
-                                )
+                                // 已收到 ctrl 邀请时，当前广播就是车机刚刚邀请的那一个。
+                                // 配对期间再 force 重注册会让车机认为邀请已失效，SETUP 完成后
+                                // 直接关闭控制通道（CPC200-U2H Pro 2026-11-28 实测：attempt==1
+                                // 重注册 → SETUP 完成 → 通道被关，日志 BLOCKED_AT SETUP）。
+                                // 只有尚未收到邀请（车机可能漏看首次公告）时才重播。
+                                val invited = (ctrlAdvertiser?.lastInviteAtMillis ?: 0L) > 0L
+                                if (!invited) {
+                                    ctrlAdvertiser?.ensureForNetwork(
+                                        endpoint.ssid,
+                                        force = true,
+                                        network = wifiConnector?.currentNetwork,
+                                    )
+                                }
                                 val invites = ctrlAdvertiser?.inviteCount ?: 0
                                 val found = endpointBrowser?.awaitEndpoint(0)
                                 appendLog(
