@@ -3657,7 +3657,25 @@ object SessionController {
         scope: AttemptScope,
     ): AirPlayClient.SetupInfo? {
         val first = client.runSetup()
-        if (first != null || !plainSession) return first
+        if (first != null) return first
+        if (!plainSession) {
+            if (!Cpc200DebugPrefs.retryAuthSetupRuntime) return first
+            var attempt = 0
+            while (attempt < 3 && !connectCancelled) {
+                attempt++
+                appendLog("AIRPLAY: 已配对但 SETUP 未通过——关闭并重连，重试 auth-setup（第 $attempt/3 次）")
+                if (!scope.sleep(2_000L)) return null
+                if (connectCancelled) return null
+                client.close()
+                if (!client.reconnect(2_000)) continue
+                val retried = client.runSetup()
+                if (retried != null) {
+                    appendLog("AIRPLAY: ✓ 重连后 SETUP 在第 $attempt 次重试成功")
+                    return retried
+                }
+            }
+            return null
+        }
         val deadline = android.os.SystemClock.uptimeMillis() + INITIAL_SETUP_WINDOW_MS
         var attempt = 1
         while (android.os.SystemClock.uptimeMillis() < deadline && !connectCancelled) {

@@ -368,6 +368,12 @@ class DisplayPanelFragment : SettingsPanelFragment() {
             "覆盖 SETUP 的 display 尺寸。默认关",
             Cpc200DebugPrefs.force720p(ctx),
         ) { Cpc200DebugPrefs.setForce720p(ctx, it) }
+
+        addRow(
+            "调试：auth-setup 失败后重连重试",
+            "已配对但 auth-setup 未通过时，关闭连接重试最多 3 次。默认关",
+            Cpc200DebugPrefs.retryAuthSetup(ctx),
+        ) { Cpc200DebugPrefs.setRetryAuthSetup(ctx, it) }
     }
 
     /** 「开/关」分段开关：与上方几组相同的样式与去重逻辑。 */

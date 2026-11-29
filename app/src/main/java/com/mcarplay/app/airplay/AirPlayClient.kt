@@ -534,21 +534,27 @@ class AirPlayClient(
      * 应答为车机 X25519 公钥 + 证书长度/证书 + 签名长度/签名。只记录应答结构、不校验证书，失败或超时不影响会话。
      * 车机签名要读 MFi 芯片（iPhone 实测约 0.4 s；芯片偶发挂起时更久），故单独给 [AUTH_SETUP_TIMEOUT_MILLIS]。
      */
-    private fun runAuthSetup() {
+    private fun runAuthSetup(): Boolean {
         if (cipher == null) {
             log("AIRPLAY: 未加密会话——跳过 auth-setup")
-            return
+            return true
         }
         val startedAt = SystemClock.uptimeMillis()
-        try {
+        return try {
             val body = byteArrayOf(0x01) + AirPlayCrypto.x25519Generate().publicKey
             val (statusLine, response) =
                 request("POST", "/auth-setup", body, timeoutMillis = AUTH_SETUP_TIMEOUT_MILLIS)
             val elapsed = SystemClock.uptimeMillis() - startedAt
             log("AIRPLAY: auth-setup [$statusLine] ${response.size}B ${elapsed}ms ${describeAuthSetupResponse(response)}")
-            if (statusLine.contains(" 200")) milestone(ConnectionMilestone.AUTH_SETUP, "elapsedMs=$elapsed")
+            if (statusLine.contains(" 200")) {
+                milestone(ConnectionMilestone.AUTH_SETUP, "elapsedMs=$elapsed")
+                true
+            } else {
+                false
+            }
         } catch (error: IOException) {
             log("AIRPLAY: auth-setup 失败（${SystemClock.uptimeMillis() - startedAt}ms）- ${error.message}——继续 SETUP")
+            false
         }
     }
 
@@ -1182,7 +1188,13 @@ class AirPlayClient(
         if (!timingServer.start()) {
             log("AIRPLAY: 计时服务未启动（继续，但媒体时钟无法同步）")
         }
-        if (policy.authSetupBeforeSession) runAuthSetup()
+        if (policy.authSetupBeforeSession) {
+            val authOk = runAuthSetup()
+            if (!authOk && Cpc200DebugPrefs.retryAuthSetupRuntime) {
+                log("AIRPLAY: auth-setup 未通过——中止本轮 SETUP，交由上层关闭连接后重连重试（CPC200 调试开关）")
+                return null
+            }
+        }
         val wifiMac =
             if (policy.reportWifiMacInSetup) {
                 WifiMacResolver.resolve(socket?.localAddress).also { resolved ->

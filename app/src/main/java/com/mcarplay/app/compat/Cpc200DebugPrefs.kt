@@ -15,11 +15,13 @@ object Cpc200DebugPrefs {
     private const val KEY_SKIP_ALL = "cpc200_skip_all_reannounce_when_invited"
     private const val KEY_FRESH = "cpc200_require_fresh_invite"
     private const val KEY_720 = "cpc200_force_720p"
+    private const val KEY_RETRY_AUTH = "cpc200_retry_auth_setup"
 
     const val SKIP_RETRY_DEFAULT = true
     const val SKIP_ALL_DEFAULT = false
     const val FRESH_DEFAULT = false
     const val FORCE_720_DEFAULT = false
+    const val RETRY_AUTH_DEFAULT = false
 
     @Volatile
     var skipRetryReannounceRuntime: Boolean = SKIP_RETRY_DEFAULT
@@ -37,11 +39,16 @@ object Cpc200DebugPrefs {
     var force720pRuntime: Boolean = FORCE_720_DEFAULT
         private set
 
+    @Volatile
+    var retryAuthSetupRuntime: Boolean = RETRY_AUTH_DEFAULT
+        private set
+
     fun loadRuntime(context: Context) {
         skipRetryReannounceRuntime = skipRetryReannounce(context)
         skipAllReannounceWhenInvitedRuntime = skipAllReannounceWhenInvited(context)
         requireFreshInviteRuntime = requireFreshInvite(context)
         force720pRuntime = force720p(context)
+        retryAuthSetupRuntime = retryAuthSetup(context)
     }
 
     fun skipRetryReannounce(context: Context): Boolean =
@@ -86,6 +93,17 @@ object Cpc200DebugPrefs {
     ) {
         prefs(context).edit().putBoolean(KEY_720, enabled).apply()
         force720pRuntime = enabled
+    }
+
+    fun retryAuthSetup(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_RETRY_AUTH, RETRY_AUTH_DEFAULT)
+
+    fun setRetryAuthSetup(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        prefs(context).edit().putBoolean(KEY_RETRY_AUTH, enabled).apply()
+        retryAuthSetupRuntime = enabled
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
